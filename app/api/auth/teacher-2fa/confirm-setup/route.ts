@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     const cleanUsername = username ? username.trim().toLowerCase() : "";
     const cleanCode = code ? code.toString().trim() : "";
 
+    console.log("[confirm-setup] Received verification request:", { 
       cleanUsername, 
       codeReceived: cleanCode, 
       codeLength: cleanCode?.length 
