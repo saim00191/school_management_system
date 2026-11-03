@@ -62,6 +62,7 @@ export const items = [
   ["students", "Students", Users],
   ["teachers", "Teachers", UserRound],
   ["teacher-online-attendance", "Teacher Attendance", CalendarDays],
+  ["teacher-payments-generations", "Teacher Payments Generation", BriefcaseBusiness],
   ["teacher-payroll", "Teacher Payroll", FaCcMastercard],
   ["timetable", "Timetable", CalendarDays],
   ["classes", "Classes & Academic Setup", GraduationCap],

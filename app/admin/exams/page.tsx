@@ -805,7 +805,7 @@ export default function AdminAcademicsExamsPage() {
                     {/* Status Badge */}
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-flex items-center text-[9px] gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center text-[9px] gap-1 px-2.5 py-0.5 rounded-full font-bold ${
                           task.is_locked
                             ? 'bg-slate-100 text-slate-700 border border-slate-200'
                             : task.status === 'Approved'
