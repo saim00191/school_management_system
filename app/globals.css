@@ -1,26 +1,361 @@
-@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
+/* ========================= Base ========================= */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --border: #e2e8f0;
+  --primary: #0f766e;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: #f8fafc;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: "Poppins", sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+/* ========================= Focus ========================= */
+:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* ========================= Selection ========================= */
+::selection {
+  background: #ccfbf1;
+  color: #134e4a;
+}
+
+/* ========================= Scrollbar ========================= */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ========================= Typography ========================= */
+.font-poppins {
+  font-family: "Poppins", sans-serif;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  background-clip: text;
+  color: transparent;
+}
+
+/* ========================= Brand ========================= */
+.bg-brand-surface {
+  background: #f0fdfa;
+}
+
+.text-brand {
+  color: #0f766e;
+}
+
+/* ========================= Animation ========================= */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ========================= Tables ========================= */
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  vertical-align: middle;
+}
+
+tr {
+  transition: background-color 150ms ease;
+}
+
+tr:focus-within {
+  background: #f8fafc;
+}
+
+/* ========================= Inputs ========================= */
+::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+}
+
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  -webkit-text-fill-color: #0f172a;
+}
+
+/* ========================= Screen Reader ========================= */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-only:focus {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+/* ========================= Recharts ========================= */
+.recharts-tooltip-cursor {
+  fill: rgba(15, 118, 110, 0.04);
+}
+
+.recharts-default-tooltip {
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+.recharts-responsive-container {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .recharts-wrapper {
+    font-size: 10px;
+  }
+}
+
+/* ========================= Layout ========================= */
+main {
+  min-width: 0;
+}
+
+aside {
+  backface-visibility: hidden;
+}
+
+.shadow-panel {
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+}
+
+.will-change-transform {
+  will-change: transform;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* ========================= Dialog ========================= */
+[role="dialog"] {
+  isolation: isolate;
+}
+
+[data-popover] {
+  z-index: 60;
+}
+
+/* ========================= Mobile ========================= */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 640px) {
+  .fixed.inset-0 aside {
+    padding-bottom: 2rem;
+  }
+}
+
+/* ========================= Hide Scrollbar ========================= */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ========================= Print ========================= */
+@media print {
+
+  aside,
+  header,
+  button {
+    display: none !important;
+  }
+
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+}
+
+@page {
+  margin: 16mm;
+}
+
+/* ========================= Motion ========================= */
+@media (prefers-reduced-motion: no-preference) {
+
+  button,
+  a,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+  }
+}
+
+/* ========================= Safari ========================= */
+@supports not ((backdrop-filter: blur(1px))) {
+  header {
+    background: #fff;
+  }
+}
+
+/* ========================= Light Mode Only ========================= */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+  }
+}
+
+.dark {
+  color-scheme: light;
+}
+
+/* ========================= Surface Grid ========================= */
+.surface-grid {
+  background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ========================= Line Clamp ========================= */
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+
+/* Ultra-thin scrollbar */
+::-webkit-scrollbar {
+  width: 1px;
+  height: 1px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #0f766e;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #115e59;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #0f766e transparent;
 }
