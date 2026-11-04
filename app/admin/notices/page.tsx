@@ -580,7 +580,7 @@ export default function NoticesPage() {
       {isLoadingList ? (
         <div className="flex flex-col items-center justify-center py-24 text-slate-400">
           <Loader2 size={32} className="animate-spin text-[#0f766e] mb-3" />
-          <p className="text-sm">Loading notices from database...</p>
+          <p className="text-sm">Loading notices...</p>
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#e2e8f0] bg-white py-20 px-4 text-center">

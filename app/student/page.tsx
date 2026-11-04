@@ -291,9 +291,12 @@ export default function DashboardPage() {
 
   return (
     <>
-      {/* Print-Only CSS */}
+{/* Print-Only CSS */}
       <style jsx global>{`
         @media print {
+          @page {
+            margin: 0; /* Default browser margins khatam karne ke liye */
+          }
           body * {
             visibility: hidden !important;
           }
@@ -301,18 +304,30 @@ export default function DashboardPage() {
           #printable-card-area * {
             visibility: visible !important;
           }
+          
+          /* Card Area ko full screen kar ke flexbox se center karna */
           #printable-card-area {
             position: fixed !important;
-            left: 50% !important;
-            top: 50% !important;
-            transform: translate(-50%, -50%) !important;
-            width: 100% !important;
-            max-width: 480px !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important; /* Vertically center */
+            transform: none !important;
             margin: 0 !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            border: none !important;
+            padding: 20px !important;
+            box-sizing: border-box !important;
           }
+
+          /* Inner wrapper ko restrict karna */
+          #printable-card-area > div {
+            width: 100% !important;
+            max-width: 400px !important;
+            margin: 0 auto !important;
+          }
+
           .no-print {
             display: none !important;
           }
@@ -748,14 +763,14 @@ export default function DashboardPage() {
             </div>
 
             {/* Printable ID Card Container */}
-            <div id="printable-card-area" className="relative mx-auto w-full [perspective:1000px]">
+          <div id="printable-card-area" className="relative mx-auto w-full [perspective:1000px]">
               <div
-                className={`relative w-full transition-transform duration-700 [transform-style:preserve-3d] ${
+                className={`relative w-full transition-transform duration-700 [transform-style:preserve-3d] print:transform-none print:flex print:flex-col print:gap-8 ${
                   isFlipped ? "[transform:rotateY(180deg)]" : ""
                 }`}
               >
                 {/* ---------- FRONT SIDE ---------- */}
-                <div className="w-full rounded-2xl border border-teal-800/20 bg-gradient-to-br from-[#0f766e] via-[#115e59] to-[#042f2e] p-6 text-white shadow-xl [backface-visibility:hidden]">
+             <div className="w-full rounded-2xl border border-teal-800/20 bg-gradient-to-br from-[#0f766e] via-[#115e59] to-[#042f2e] p-6 text-white shadow-xl [backface-visibility:hidden] print:shadow-none print:break-inside-avoid">
                   {/* Card Header */}
                   <div className="flex items-center justify-between border-b border-teal-500/30 pb-3">
                     <div className="flex items-center gap-2.5">
@@ -828,7 +843,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* ---------- BACK SIDE ---------- */}
-                <div className="absolute inset-0 w-full rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl [backface-visibility:hidden] [transform:rotateY(180deg)]">
+              <div className="absolute inset-0 w-full rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl [backface-visibility:hidden] [transform:rotateY(180deg)] print:relative print:transform-none print:shadow-none print:break-inside-avoid">
                   <div className="flex h-full flex-col justify-between">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-xs font-bold text-slate-700">

@@ -279,10 +279,10 @@ export default function AttendancePage() {
 
             <div className="my-4 flex-1 overflow-y-auto space-y-3 pr-1">
               {loading ? (
-                <div className="py-12 text-center text-xs text-slate-400">Loading class students...</div>
+                <div className="py-12 text-center text-xs text-slate-400">Loading students...</div>
               ) : activeClassStudents.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-400">
-                  No students registered in {selectedClass} database yet.
+                  No students registered in {selectedClass}  yet.
                 </div>
               ) : (
                 activeClassStudents.map((student) => {

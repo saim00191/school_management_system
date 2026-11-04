@@ -586,7 +586,7 @@ export default function AdminAcademicsExamsPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin text-teal-700' : ''} />
-            Sync DB
+           Refresh
           </button>
           <button
             onClick={() => setIsAssignModalOpen(true)}
@@ -1133,7 +1133,7 @@ export default function AdminAcademicsExamsPage() {
             {loadingStudentMarks ? (
               <div className="py-16 text-center text-slate-400">
                 <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
-                <span className="text-xs">Loading uploaded marks sheet...</span>
+                <span className="text-xs">Loading ...</span>
               </div>
             ) : studentMarksList.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">

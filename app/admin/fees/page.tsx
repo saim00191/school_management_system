@@ -855,7 +855,7 @@ const [editFormData, setEditFormData] = useState<Partial<MappedFeeRecord>>({});
                 {loading ? (
                   <tr>
                     <td colSpan={9} className="py-12 text-center text-slate-400">
-                      Loading fee records from Supabase...
+                      Loading fee records ...
                     </td>
                   </tr>
                 ) : filteredRecords.length === 0 ? (

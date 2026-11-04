@@ -6,13 +6,8 @@ export const navItems: NavItem[] = [
   { href: "/student/diary", label: "Diary", icon: "BookOpen" },
   {href: "/student/exam-results", label: "Exam Results", icon: "GraduationCap" },
   { href: "/student/attendance", label: "Attendance", icon: "ClipboardCheck" },
-  { href: "/student/academics", label: "Academics", icon: "BookOpen" },
   { href: "/student/assignments", label: "Assignments", icon: "FileText" },
-  {
-    href: "/student/examinations",
-    label: "Examinations",
-    icon: "GraduationCap",
-  },
+ 
   { href: "/student/fees", label: "Fees & Invoices", icon: "Receipt" },
   { href: "/student/notices", label: "Notice Board", icon: "BellRing" },
   { href: "/student/report-issue", label: "Report Issue", icon: "LifeBuoy" },

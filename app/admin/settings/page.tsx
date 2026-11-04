@@ -196,7 +196,7 @@ export default function AdminSettingsPage() {
       <div className="h-[calc(100vh-80px)] flex items-center justify-center bg-slate-50 w-full">
         <div className="flex items-center gap-3 bg-white px-6 py-4 rounded-2xl shadow-sm border border-slate-200">
           <Loader2 className="w-5 h-5 animate-spin text-teal-700" />
-          <span className="font-bold text-slate-700 text-sm">Loading System Settings...</span>
+          <span className="font-bold text-slate-700 text-sm">Loading  Settings...</span>
         </div>
       </div>
     );
@@ -422,7 +422,7 @@ export default function AdminSettingsPage() {
             className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-800 hover:bg-teal-900 text-white font-bold text-sm px-8 py-3.5 rounded-xl transition shadow-lg shadow-teal-900/20 disabled:opacity-70"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-            {loading ? "Saving to Database..." : "Save All Configurations"}
+            {loading ? "Saving..." : "Save All Configurations"}
           </button>
         </div>
       </div>

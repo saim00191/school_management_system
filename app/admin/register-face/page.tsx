@@ -74,7 +74,7 @@ export default function ProductionFaceRegistrationPage() {
   useEffect(() => {
     const loadModels = async () => {
       try {
-        setStatusText("Loading AI Neural Network Weights from /models...");
+        setStatusText("Loading ...");
         await faceapi.nets.tinyFaceDetector.loadFromUri("/models");
         await faceapi.nets.faceLandmark68Net.loadFromUri("/models");
         await faceapi.nets.faceRecognitionNet.loadFromUri("/models");
@@ -150,7 +150,7 @@ export default function ProductionFaceRegistrationPage() {
     }
 
     setIsLoading(true);
-    setStatusText("Analyzing frame and extracting 128-d biometric facial landmarks...");
+    setStatusText("Analyzing frame...");
 
     try {
       const detection = await faceapi
@@ -197,7 +197,7 @@ export default function ProductionFaceRegistrationPage() {
 
     setIsLoading(true);
     setErrorMessage(null);
-    setStatusText("Encrypting and uploading biometric descriptor to Supabase...");
+    setStatusText("Encrypting and uploading biometric  ...");
 
     try {
       // Create JSON payload
@@ -278,7 +278,7 @@ export default function ProductionFaceRegistrationPage() {
             Faculty Biometric Face Registration
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Register or update AI facial embeddings for automated kiosk attendance.
+            Register Face for automated kiosk attendance.
           </p>
         </div>
         <span className="text-[11px] font-bold px-3 py-1 bg-teal-50 text-teal-800 rounded-full border border-teal-200">
@@ -480,7 +480,7 @@ export default function ProductionFaceRegistrationPage() {
             className="py-3.5 bg-emerald-600 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:bg-emerald-700 shadow-md cursor-pointer flex items-center justify-center gap-2 transition"
           >
             {isLoading ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
-            <span>Save to Database</span>
+            <span>Save & Upload</span>
           </button>
         </div>
       )}

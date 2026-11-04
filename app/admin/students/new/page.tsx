@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heading, Panel } from "@/components/portal/ui";
+import { Panel } from "@/components/portal/ui"; // Adjusted import based on your code
 import { supabase } from "@/lib/supabase";
 
 // Helper for formatted today date
@@ -17,6 +17,9 @@ export default function NewStudentPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSuccessAnimated, setIsSuccessAnimated] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  
+  // NAYA STATE: Generated credentials store karne ke liye
+  const [generatedCreds, setGeneratedCreds] = useState<{rollNo: string, password: string} | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -119,7 +122,7 @@ export default function NewStudentPage() {
   };
 
   // Final Submit Handler (Direct Supabase Database Insert)
-const handleFinalSubmit = async (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     try {
@@ -142,6 +145,8 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
       const uniqueSuffix = Math.floor(10000 + Math.random() * 90000);
       const studentId = `STD-${Date.now()}-${uniqueSuffix}`;
+      
+      // CREDENTIALS GENERATION
       const uniqueRollNo = `STD-${Math.floor(100000 + Math.random() * 900000)}`;
       const rawPassword = `std@${uniqueRollNo.trim().toLowerCase()}`;
 
@@ -222,48 +227,42 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to register student");
 
+      // Set State for Display
+      setGeneratedCreds({ rollNo: uniqueRollNo, password: rawPassword });
       setIsSuccessAnimated(true);
-      setTimeout(() => {
-        router.push("/admin/students");
-      }, 2400);
+      // Auto-redirect hta dia gaya hai takay credentials parhay ja sakein
+
     } catch (err: unknown) {
       const errObj = err as Error;
       alert("Error registering student: " + errObj.message);
     }
   };
 
+  // NAYA FUNCTION: WhatsApp pe credentials bhejne ke liye
+  const handleSendWhatsApp = () => {
+    if (!generatedCreds) return;
+    
+    // Sirf digits nikalne ke liye
+    const phone = formData.primaryMobile.replace(/[^0-9]/g, ""); 
+    
+    const message = `*Admission Successful!*\n\nWelcome to School, ${formData.fullName}.\nHere are your portal credentials:\n\n*Roll No:* ${generatedCreds.rollNo}\n*Password:* ${generatedCreds.password}\n\nPlease keep this safe.`;
+    
+    // Direct WhatsApp API link open karega
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank");
+  };
+
   return (
     <div className="space-y-6 pb-16 relative">
       <style jsx global>{`
         @keyframes strokeCheck {
-          0% {
-            stroke-dashoffset: 50;
-            transform: scale(0.7);
-            opacity: 0;
-          }
-          50% {
-            stroke-dashoffset: 0;
-            transform: scale(1.15);
-            opacity: 1;
-          }
-          100% {
-            transform: scale(1);
-            opacity: 1;
-          }
+          0% { stroke-dashoffset: 50; transform: scale(0.7); opacity: 0; }
+          50% { stroke-dashoffset: 0; transform: scale(1.15); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
         }
         @keyframes popCircle {
-          0% {
-            transform: scale(0.3);
-            opacity: 0;
-          }
-          70% {
-            transform: scale(1.1);
-            opacity: 1;
-          }
-          100% {
-            transform: scale(1);
-            opacity: 1;
-          }
+          0% { transform: scale(0.3); opacity: 0; }
+          70% { transform: scale(1.1); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
         }
         .anim-pop {
           animation: popCircle 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
@@ -277,10 +276,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link
-            href="/admin/students"
-            className="text-xs font-semibold text-teal-700 hover:underline"
-          >
+          <Link href="/admin/students" className="text-xs font-semibold text-teal-700 hover:underline">
             ← Cancel &amp; Back to Directory
           </Link>
           <div className="flex items-center gap-3 mt-1">
@@ -289,11 +285,8 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
               Session 2026–2027
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Complete the 5-phase registration process to enroll a new pupil.
-          </p>
+          <p className="text-xs text-slate-500 mt-0.5">Complete the 5-phase registration process to enroll a new pupil.</p>
         </div>
-
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-400">Step {currentStep} of 6</span>
         </div>
@@ -302,14 +295,10 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
       {/* 5-PHASE CONNECTED STEPPER PROGRESS BAR */}
       <Panel>
         <div className="relative py-2">
-          {/* Background Line */}
           <div className="absolute top-5 left-6 right-6 h-1 bg-slate-200 -z-0 rounded-full" />
-          {/* Active Fill Line */}
           <div
             className="absolute top-5 left-6 h-1 bg-teal-700 -z-0 rounded-full transition-all duration-500 ease-in-out"
-            style={{
-              width: `${((currentStep - 1) / (stepsList.length - 1)) * 95}%`,
-            }}
+            style={{ width: `${((currentStep - 1) / (stepsList.length - 1)) * 95}%` }}
           />
 
           <div className="flex items-center justify-between relative z-10">
@@ -322,34 +311,19 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   key={st.num}
                   className="flex flex-col items-center cursor-pointer group"
                   onClick={() => {
-                    // Sirf pehle wale filled steps par jump allow karein
                     if (st.num < currentStep) setCurrentStep(st.num);
                   }}
                 >
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 shadow-sm ${
-                      isPassed
-                        ? "bg-teal-700 text-white ring-4 ring-teal-50 scale-100"
-                        : isCurrent
-                        ? "bg-white text-teal-700 ring-4 ring-teal-600/30 border-2 border-teal-700 scale-110 font-extrabold"
-                        : "bg-white text-slate-400 border border-slate-200"
-                    }`}
-                  >
-                    {isPassed ? (
-                      <span className="text-sm font-black">✓</span>
-                    ) : (
-                      st.num
-                    )}
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 shadow-sm ${
+                    isPassed ? "bg-teal-700 text-white ring-4 ring-teal-50 scale-100"
+                    : isCurrent ? "bg-white text-teal-700 ring-4 ring-teal-600/30 border-2 border-teal-700 scale-110 font-extrabold"
+                    : "bg-white text-slate-400 border border-slate-200"
+                  }`}>
+                    {isPassed ? <span className="text-sm font-black">✓</span> : st.num}
                   </div>
-                  <span
-                    className={`mt-2 text-[11px] font-semibold transition-colors hidden sm:block ${
-                      isCurrent
-                        ? "text-teal-900 font-bold"
-                        : isPassed
-                        ? "text-teal-700"
-                        : "text-slate-400"
-                    }`}
-                  >
+                  <span className={`mt-2 text-[11px] font-semibold transition-colors hidden sm:block ${
+                    isCurrent ? "text-teal-900 font-bold" : isPassed ? "text-teal-700" : "text-slate-400"
+                  }`}>
                     {st.title}
                   </span>
                 </div>
@@ -361,46 +335,33 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
       {/* FORM SECTIONS (ANIMATED TABS) */}
       <form onSubmit={(e) => e.preventDefault()}>
+        
         {/* PHASE 1: ACADEMIC & ADMISSION INFO */}
         {currentStep === 1 && (
           <div className="transition-all duration-300 transform opacity-100 translate-y-0 space-y-6">
             <Panel>
               <div className="border-b border-slate-100 pb-3 mb-5">
-                <h2 className="text-base font-bold text-slate-800">
-                  Section 1: Academic &amp; Admission Info
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Institutional registration numbers and fee specifications.
-                </p>
+                <h2 className="text-base font-bold text-slate-800">Section 1: Academic &amp; Admission Info</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Institutional registration numbers and fee specifications.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Auto Generated Roll Badge */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Admission / Roll Number
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Admission / Roll Number</label>
                   <div className="flex items-center gap-2">
                     <span className="h-10 px-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 font-mono font-bold flex items-center text-sm shadow-inner">
                       {formData.rollNo}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-400">
-                      (Auto-Generated Permanent ID)
-                    </span>
+                    <span className="text-[11px] font-medium text-slate-400">(Auto-Generated Permanent ID)</span>
                   </div>
                 </div>
 
-                {/* Admission Date With Today Button */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="font-semibold text-slate-700">
-                      Admission Date (DD:MM:YYYY)
-                    </label>
+                    <label className="font-semibold text-slate-700">Admission Date (DD:MM:YYYY)</label>
                     <button
                       type="button"
-                      onClick={() =>
-                        setFormData({ ...formData, admissionDate: getTodayDate() })
-                      }
+                      onClick={() => setFormData({ ...formData, admissionDate: getTodayDate() })}
                       className="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200 transition"
                     >
                       ⚡ Today
@@ -409,59 +370,33 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   <input
                     type="date"
                     value={formData.admissionDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, admissionDate: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, admissionDate: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Academic Year */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Academic Year / Session
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Academic Year / Session</label>
                   <input
                     type="text"
                     value={formData.session}
-                    onChange={(e) =>
-                      setFormData({ ...formData, session: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, session: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Class & Section Dropdowns */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1.5">Class</label>
                     <select
                       value={formData.class}
-                      onChange={(e) =>
-                        setFormData({ ...formData, class: e.target.value })
-                      }
+                      onChange={(e) => setFormData({ ...formData, class: e.target.value })}
                       className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     >
-                      {[
-                        "Playgroup",
-                        "Nursery",
-                        "KG",
-                        "1",
-                        "2",
-                        "3",
-                        "4",
-                        "5",
-                        "6",
-                        "7",
-                        "8",
-                        "9",
-                        "10",
-                      ].map((cls) => (
-                        <option key={cls} value={cls}>
-                          {cls}
-                        </option>
+                      {["Playgroup", "Nursery", "KG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"].map((cls) => (
+                        <option key={cls} value={cls}>{cls}</option>
                       ))}
                     </select>
                   </div>
@@ -469,9 +404,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                     <label className="block font-semibold text-slate-700 mb-1.5">Section</label>
                     <select
                       value={formData.section}
-                      onChange={(e) =>
-                        setFormData({ ...formData, section: e.target.value })
-                      }
+                      onChange={(e) => setFormData({ ...formData, section: e.target.value })}
                       className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     >
                       <option value="A">Section A</option>
@@ -481,38 +414,22 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
-                {/* Admission Fee */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Admission / Registration Fee (Rs.)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Admission / Registration Fee (Rs.)</label>
                   <input
                     type="number"
                     value={formData.admissionFee}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        admissionFee: Number(e.target.value),
-                      })
-                    }
+                    onChange={(e) => setFormData({ ...formData, admissionFee: Number(e.target.value) })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
-                {/* Monthly Tuition Fee */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Monthly Tuition Fee (Rs.)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Monthly Tuition Fee (Rs.)</label>
                   <input
                     type="number"
                     value={formData.monthlyFee}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        monthlyFee: Number(e.target.value),
-                      })
-                    }
+                    onChange={(e) => setFormData({ ...formData, monthlyFee: Number(e.target.value) })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
@@ -526,65 +443,45 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
           <div className="transition-all duration-300 transform opacity-100 translate-y-0 space-y-6">
             <Panel>
               <div className="border-b border-slate-100 pb-3 mb-5">
-                <h2 className="text-base font-bold text-slate-800">
-                  Section 2: Student Personal Info
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Birth credentials, identity data, and photograph.
-                </p>
+                <h2 className="text-base font-bold text-slate-800">Section 2: Student Personal Info</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Birth credentials, identity data, and photograph.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-                {/* Full Name */}
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Full Name (As per B-Form)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Full Name (As per B-Form)</label>
                   <input
                     type="text"
                     placeholder="e.g. Zara Tariq Ahmed"
                     value={formData.fullName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, fullName: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Date of Birth */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Date of Birth
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Date of Birth</label>
                   <input
                     type="date"
                     value={formData.dob}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dob: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Gender Radio Buttons */}
                 <div>
                   <label className="block font-semibold text-slate-700 mb-2">Gender</label>
                   <div className="flex items-center gap-4 h-9">
                     {["Female", "Male", "Other"].map((g) => (
-                      <label
-                        key={g}
-                        className="flex items-center gap-2 cursor-pointer font-medium text-slate-700"
-                      >
+                      <label key={g} className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                         <input
                           type="radio"
                           name="gender"
                           value={g}
                           checked={formData.gender === g}
-                          onChange={(e) =>
-                            setFormData({ ...formData, gender: e.target.value })
-                          }
+                          onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
                           className="h-4 w-4 accent-teal-700"
                         />
                         {g}
@@ -593,16 +490,11 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
-                {/* Religion & Blood Group */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Religion
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Religion</label>
                   <select
                     value={formData.religion}
-                    onChange={(e) =>
-                      setFormData({ ...formData, religion: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, religion: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   >
                     <option value="Islam">Islam</option>
@@ -613,39 +505,25 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Blood Group
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Blood Group</label>
                   <select
                     value={formData.bloodGroup}
-                    onChange={(e) =>
-                      setFormData({ ...formData, bloodGroup: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   >
-                    {["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-", "Unknown"].map(
-                      (bg) => (
-                        <option key={bg} value={bg}>
-                          {bg}
-                        </option>
-                      )
-                    )}
+                    {["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-", "Unknown"].map((bg) => (
+                      <option key={bg} value={bg}>{bg}</option>
+                    ))}
                   </select>
                 </div>
 
-                {/* 13 ANIMATED BOXES FOR B-FORM */}
                 <div className="md:col-span-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="font-semibold text-slate-800">
-                      Student B-Form / CNIC Number (13 Digits)
-                    </label>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      Format: XXXXX - XXXXXXX - X
-                    </span>
+                    <label className="font-semibold text-slate-800">Student B-Form / CNIC Number (13 Digits)</label>
+                    <span className="text-[11px] font-mono text-slate-400">Format: XXXXX - XXXXXXX - X</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    {/* First 5 Digits */}
                     <div className="flex items-center gap-1">
                       {[0, 1, 2, 3, 4].map((idx) => (
                         <input
@@ -655,9 +533,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                           inputMode="numeric"
                           maxLength={1}
                           value={formData.bForm[idx] || ""}
-                          onChange={(e) =>
-                            handleDigitChange("bForm", idx, e.target.value)
-                          }
+                          onChange={(e) => handleDigitChange("bForm", idx, e.target.value)}
                           onKeyDown={(e) => handleDigitKeyDown("bForm", idx, e)}
                           className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                         />
@@ -666,7 +542,6 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
                     <span className="text-slate-400 font-bold text-lg">-</span>
 
-                    {/* Middle 7 Digits */}
                     <div className="flex items-center gap-1">
                       {[5, 6, 7, 8, 9, 10, 11].map((idx) => (
                         <input
@@ -676,9 +551,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                           inputMode="numeric"
                           maxLength={1}
                           value={formData.bForm[idx] || ""}
-                          onChange={(e) =>
-                            handleDigitChange("bForm", idx, e.target.value)
-                          }
+                          onChange={(e) => handleDigitChange("bForm", idx, e.target.value)}
                           onKeyDown={(e) => handleDigitKeyDown("bForm", idx, e)}
                           className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                         />
@@ -687,7 +560,6 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
                     <span className="text-slate-400 font-bold text-lg">-</span>
 
-                    {/* Last 1 Digit */}
                     <div>
                       <input
                         id="bForm-12"
@@ -695,9 +567,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                         inputMode="numeric"
                         maxLength={1}
                         value={formData.bForm[12] || ""}
-                        onChange={(e) =>
-                          handleDigitChange("bForm", 12, e.target.value)
-                        }
+                        onChange={(e) => handleDigitChange("bForm", 12, e.target.value)}
                         onKeyDown={(e) => handleDigitKeyDown("bForm", 12, e)}
                         className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                       />
@@ -705,18 +575,11 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
-                {/* Passport Photo Upload Box */}
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Student Passport Photo (Blue/White Background)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Student Passport Photo</label>
                   <div className="flex items-center gap-4 p-4 rounded-2xl border-2 border-dashed border-slate-200 bg-white hover:border-teal-400 transition-colors">
                     {formData.avatarPreview ? (
-                      <img
-                        src={formData.avatarPreview}
-                        alt="Preview"
-                        className="h-16 w-16 rounded-xl object-cover ring-2 ring-teal-600/30 shrink-0"
-                      />
+                      <img src={formData.avatarPreview} alt="Preview" className="h-16 w-16 rounded-xl object-cover ring-2 ring-teal-600/30 shrink-0" />
                     ) : (
                       <div className="h-16 w-16 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center font-bold text-xl shrink-0">
                         📷
@@ -729,9 +592,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                         onChange={handlePhotoUpload}
                         className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer"
                       />
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        JPG, PNG supported. Max file size: 2MB.
-                      </p>
+                      <p className="text-[11px] text-slate-400 mt-1">JPG, PNG supported. Max file size: 2MB.</p>
                     </div>
                   </div>
                 </div>
@@ -745,59 +606,40 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
           <div className="transition-all duration-300 transform opacity-100 translate-y-0 space-y-6">
             <Panel>
               <div className="border-b border-slate-100 pb-3 mb-5">
-                <h2 className="text-base font-bold text-slate-800">
-                  Section 3: Parents / Guardian Info
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Guardian particulars and CNIC registry for verification.
-                </p>
+                <h2 className="text-base font-bold text-slate-800">Section 3: Parents / Guardian Info</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Guardian particulars and CNIC registry for verification.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Father Info */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Father's Name
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Father's Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Tariq Ahmed Khan"
                     value={formData.fatherName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, fatherName: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Father's Profession / Occupation
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Father's Profession / Occupation</label>
                   <input
                     type="text"
                     value={formData.fatherOccupation}
-                    onChange={(e) =>
-                      setFormData({ ...formData, fatherOccupation: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, fatherOccupation: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
-                {/* 13 ANIMATED BOXES FOR FATHER CNIC */}
                 <div className="md:col-span-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="font-semibold text-slate-800">
-                      Father's CNIC (13 Digits)
-                    </label>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      XXXXX - XXXXXXX - X
-                    </span>
+                    <label className="font-semibold text-slate-800">Father's CNIC (13 Digits)</label>
+                    <span className="text-[11px] font-mono text-slate-400">XXXXX - XXXXXXX - X</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    {/* First 5 */}
                     <div className="flex items-center gap-1">
                       {[0, 1, 2, 3, 4].map((idx) => (
                         <input
@@ -807,9 +649,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                           inputMode="numeric"
                           maxLength={1}
                           value={formData.fatherCnic[idx] || ""}
-                          onChange={(e) =>
-                            handleDigitChange("fatherCnic", idx, e.target.value)
-                          }
+                          onChange={(e) => handleDigitChange("fatherCnic", idx, e.target.value)}
                           onKeyDown={(e) => handleDigitKeyDown("fatherCnic", idx, e)}
                           className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                         />
@@ -818,7 +658,6 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
                     <span className="text-slate-400 font-bold text-lg">-</span>
 
-                    {/* Middle 7 */}
                     <div className="flex items-center gap-1">
                       {[5, 6, 7, 8, 9, 10, 11].map((idx) => (
                         <input
@@ -828,9 +667,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                           inputMode="numeric"
                           maxLength={1}
                           value={formData.fatherCnic[idx] || ""}
-                          onChange={(e) =>
-                            handleDigitChange("fatherCnic", idx, e.target.value)
-                          }
+                          onChange={(e) => handleDigitChange("fatherCnic", idx, e.target.value)}
                           onKeyDown={(e) => handleDigitKeyDown("fatherCnic", idx, e)}
                           className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                         />
@@ -839,7 +676,6 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
 
                     <span className="text-slate-400 font-bold text-lg">-</span>
 
-                    {/* Last 1 */}
                     <div>
                       <input
                         id="fatherCnic-12"
@@ -847,9 +683,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                         inputMode="numeric"
                         maxLength={1}
                         value={formData.fatherCnic[12] || ""}
-                        onChange={(e) =>
-                          handleDigitChange("fatherCnic", 12, e.target.value)
-                        }
+                        onChange={(e) => handleDigitChange("fatherCnic", 12, e.target.value)}
                         onKeyDown={(e) => handleDigitKeyDown("fatherCnic", 12, e)}
                         className="h-10 w-8 sm:w-9 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-white focus:border-teal-700 focus:ring-2 focus:ring-teal-100 focus:outline-none transition-all"
                       />
@@ -857,46 +691,33 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
-                {/* Mother Info */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Mother's Name
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Mother's Name</label>
                   <input
                     type="text"
                     value={formData.motherName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, motherName: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, motherName: e.target.value })}
                     placeholder="e.g. Sadia Tariq"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Mother's Occupation
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Mother's Occupation</label>
                   <input
                     type="text"
                     value={formData.motherOccupation}
-                    onChange={(e) =>
-                      setFormData({ ...formData, motherOccupation: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, motherOccupation: e.target.value })}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Mother's CNIC (Standard Format)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Mother's CNIC (Standard Format)</label>
                   <input
                     type="text"
                     value={formData.motherCnic}
-                    onChange={(e) =>
-                      setFormData({ ...formData, motherCnic: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, motherCnic: e.target.value })}
                     placeholder="42101-XXXXXXX-X"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
@@ -911,70 +732,48 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
           <div className="transition-all duration-300 transform opacity-100 translate-y-0 space-y-6">
             <Panel>
               <div className="border-b border-slate-100 pb-3 mb-5">
-                <h2 className="text-base font-bold text-slate-800">
-                  Section 4: Contact &amp; Residence Details
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Notification numbers and residential geo-details.
-                </p>
+                <h2 className="text-base font-bold text-slate-800">Section 4: Contact &amp; Residence Details</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Notification numbers and residential geo-details.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Primary Mobile */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Primary Mobile Number (For WhatsApp / SMS Alerts)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Primary Mobile Number (WhatsApp)</label>
                   <input
                     type="text"
                     value={formData.primaryMobile}
-                    onChange={(e) =>
-                      setFormData({ ...formData, primaryMobile: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, primaryMobile: e.target.value })}
                     placeholder="+92 300 XXXXXXX"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Emergency Contact */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Emergency Contact Number (Alternate Line)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Emergency Contact Number</label>
                   <input
                     type="text"
                     value={formData.emergencyContact}
-                    onChange={(e) =>
-                      setFormData({ ...formData, emergencyContact: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
                     placeholder="+92 321 XXXXXXX"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                     required
                   />
                 </div>
 
-                {/* Email Address */}
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Email Address (Optional)
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Email Address (Optional)</label>
                   <input
                     type="email"
                     value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="parent@example.com"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
-                {/* Present Address */}
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Present Residential Address
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Present Residential Address</label>
                   <textarea
                     rows={2}
                     value={formData.presentAddress}
@@ -991,12 +790,9 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                   />
                 </div>
 
-                {/* Permanent Address with Checkbox */}
                 <div className="md:col-span-2">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="font-semibold text-slate-700">
-                      Permanent Address
-                    </label>
+                    <label className="font-semibold text-slate-700">Permanent Address</label>
                     <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-teal-800">
                       <input
                         type="checkbox"
@@ -1018,9 +814,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                     rows={2}
                     disabled={formData.sameAddress}
                     value={formData.permanentAddress}
-                    onChange={(e) =>
-                      setFormData({ ...formData, permanentAddress: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, permanentAddress: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
                     required
                   />
@@ -1035,46 +829,33 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
           <div className="transition-all duration-300 transform opacity-100 translate-y-0 space-y-6">
             <Panel>
               <div className="border-b border-slate-100 pb-3 mb-5">
-                <h2 className="text-base font-bold text-slate-800">
-                  Section 5: Previous School &amp; Documents Checklist
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Academic history and verified physical document checklist.
-                </p>
+                <h2 className="text-base font-bold text-slate-800">Section 5: Previous School &amp; Documents</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Academic history and verified physical document checklist.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Previous School Attended
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Previous School Attended</label>
                   <input
                     type="text"
                     value={formData.previousSchool}
-                    onChange={(e) =>
-                      setFormData({ ...formData, previousSchool: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, previousSchool: e.target.value })}
                     placeholder="e.g. City Grammar School"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Last Class Passed
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Last Class Passed</label>
                   <input
                     type="text"
                     value={formData.lastClassPassed}
-                    onChange={(e) =>
-                      setFormData({ ...formData, lastClassPassed: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, lastClassPassed: e.target.value })}
                     placeholder="e.g. Class 3"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:border-teal-700 focus:outline-none"
                   />
                 </div>
 
-                {/* Documents Checklist List */}
                 <div className="md:col-span-2 mt-2">
                   <label className="block font-bold text-slate-800 uppercase tracking-wider mb-2">
                     Physical Documents Submitted Checklist
@@ -1084,10 +865,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                       { key: "bFormCopy", label: "Student B-Form Attested Copy" },
                       { key: "fatherCnicCopy", label: "Father CNIC Attested Copy" },
                       { key: "motherCnicCopy", label: "Mother CNIC Copy" },
-                      {
-                        key: "slcOriginal",
-                        label: "School Leaving Certificate (SLC) Original",
-                      },
+                      { key: "slcOriginal", label: "School Leaving Certificate (SLC) Original" },
                       { key: "resultCard", label: "Previous Class Result / Progress Card" },
                     ].map((docItem) => (
                       <label
@@ -1108,9 +886,7 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
                           }
                           className="h-4 w-4 rounded accent-teal-700 cursor-pointer"
                         />
-                        <span className="font-semibold text-slate-700 text-xs">
-                          {docItem.label}
-                        </span>
+                        <span className="font-semibold text-slate-700 text-xs">{docItem.label}</span>
                       </label>
                     ))}
                   </div>
@@ -1126,114 +902,53 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
             <Panel>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
                 <div>
-                  <h2 className="text-base font-bold text-slate-800">
-                    Step 6: Review &amp; Confirm Registration
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Please inspect all collected data before committing to the database.
-                  </p>
+                  <h2 className="text-base font-bold text-slate-800">Step 6: Review &amp; Confirm Registration</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Please inspect all collected data before committing to the database.</p>
                 </div>
                 <span className="rounded-xl bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1 border border-amber-200">
                   Ready for Admission
                 </span>
               </div>
 
-              {/* Summary Cards */}
               <div className="space-y-4 text-xs">
-                {/* 1. Academic & Student Snapshot */}
                 <div className="p-4 rounded-2xl bg-teal-50/40 border border-teal-200 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     {formData.avatarPreview ? (
-                      <img
-                        src={formData.avatarPreview}
-                        alt="Preview"
-                        className="h-14 w-14 rounded-2xl object-cover ring-2 ring-teal-600/30"
-                      />
+                      <img src={formData.avatarPreview} alt="Preview" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-teal-600/30" />
                     ) : (
                       <div className="h-14 w-14 rounded-2xl bg-teal-200 text-teal-800 font-bold text-xl flex items-center justify-center">
                         {formData.fullName.charAt(0) || "S"}
                       </div>
                     )}
                     <div>
-                      <h3 className="text-base font-bold text-slate-800">
-                        {formData.fullName || "Student Name Pending"}
-                      </h3>
+                      <h3 className="text-base font-bold text-slate-800">{formData.fullName || "Student Name Pending"}</h3>
                       <p className="text-slate-500">
-                        Class: <b>{formData.class} - {formData.section}</b> • Roll No:{" "}
-                        <span className="font-mono font-bold text-teal-800">
-                          {formData.rollNo}
-                        </span>
+                        Class: <b>{formData.class} {formData.section}</b> • Roll No: {" "}
+                        <span className="font-mono font-bold text-teal-800">{formData.rollNo}</span>
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">
-                      Admission Date
-                    </span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400">Admission Date</span>
                     <p className="font-semibold text-slate-800">{formData.admissionDate}</p>
                   </div>
                 </div>
 
-                {/* 2. Breakdown Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                      Identity &amp; Parentage
-                    </span>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">B-Form:</span>
-                      <span className="font-mono font-bold text-slate-800">
-                        {formData.bForm.join("") || "Not Specified"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Father's Name:</span>
-                      <span className="font-semibold text-slate-800">
-                        {formData.fatherName || "—"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Father CNIC:</span>
-                      <span className="font-mono text-slate-800">
-                        {formData.fatherCnic.join("") || "—"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Emergency Phone:</span>
-                      <span className="font-mono text-slate-800">
-                        {formData.emergencyContact}
-                      </span>
-                    </div>
+                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">Identity &amp; Parentage</span>
+                    <div className="flex justify-between"><span className="text-slate-500">B-Form:</span><span className="font-mono font-bold text-slate-800">{formData.bForm.join("") || "Not Specified"}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Father's Name:</span><span className="font-semibold text-slate-800">{formData.fatherName || "—"}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Father CNIC:</span><span className="font-mono text-slate-800">{formData.fatherCnic.join("") || "—"}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Emergency Phone:</span><span className="font-mono text-slate-800">{formData.emergencyContact}</span></div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                      Tuition &amp; Dues Structure
-                    </span>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Registration Fee:</span>
-                      <span className="font-bold text-slate-800">
-                        Rs. {formData.admissionFee.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Monthly Fee:</span>
-                      <span className="font-bold text-teal-800">
-                        Rs. {formData.monthlyFee.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Alerts Mobile:</span>
-                      <span className="font-mono text-slate-800">
-                        {formData.primaryMobile}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Previous SLC:</span>
-                      <span className="font-semibold text-slate-800">
-                        {formData.docs.slcOriginal ? "Submitted ✓" : "Pending"}
-                      </span>
-                    </div>
+                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">Tuition &amp; Dues Structure</span>
+                    <div className="flex justify-between"><span className="text-slate-500">Registration Fee:</span><span className="font-bold text-slate-800">Rs. {formData.admissionFee.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Monthly Fee:</span><span className="font-bold text-teal-800">Rs. {formData.monthlyFee.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Alerts Mobile:</span><span className="font-mono text-slate-800">{formData.primaryMobile}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Previous SLC:</span><span className="font-semibold text-slate-800">{formData.docs.slcOriginal ? "Submitted ✓" : "Pending"}</span></div>
                   </div>
                 </div>
               </div>
@@ -1274,59 +989,54 @@ const handleFinalSubmit = async (e: React.FormEvent) => {
         </div>
       </form>
 
-      {/* CENTER POPUP ANIMATED TICK MARK ON SAVE */}
+      {/* CENTER POPUP ANIMATED TICK MARK ON SAVE (WITH CREDENTIALS) */}
       {isSuccessAnimated && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md transition-all duration-500">
-          <div className="anim-pop flex flex-col items-center justify-center rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-slate-100 max-w-sm text-center">
-            {/* SVG Checkmark Circle */}
-            <div className="relative w-24 h-24 mb-4">
-              <svg
-                className="w-full h-full"
-                viewBox="0 0 100 100"
-                fill="none"
-              >
-                {/* Background Ring */}
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="45"
-                  className="stroke-emerald-100"
-                  strokeWidth="8"
-                />
-                {/* Foreground Animated Ring */}
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="45"
-                  className="stroke-emerald-600"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                />
-                {/* Checkmark Path */}
-                <path
-                  d="M 30 52 L 44 66 L 70 38"
-                  fill="transparent"
-                  stroke="#059669"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="anim-check"
-                />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md transition-all duration-500 p-4">
+          <div className="anim-pop flex flex-col items-center justify-center rounded-3xl bg-white p-6 sm:p-10 shadow-2xl border border-slate-100 w-full max-w-sm text-center">
+            
+            <div className="relative w-20 h-20 mb-4">
+              <svg className="w-full h-full" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="45" className="stroke-emerald-100" strokeWidth="8" />
+                <circle cx="50" cy="50" r="45" className="stroke-emerald-600" strokeWidth="8" strokeLinecap="round" />
+                <path d="M 30 52 L 44 66 L 70 38" fill="transparent" stroke="#059669" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" className="anim-check" />
               </svg>
             </div>
 
-            <h3 className="text-xl font-extrabold text-slate-800">
-              Admission Successful!
-            </h3>
-            <p className="text-xs font-medium text-slate-500 mt-1">
-              Student <b>{formData.fullName || formData.rollNo}</b> has been registered and assigned roll number{" "}
-              <span className="font-mono font-bold text-teal-800">
-                {formData.rollNo}
-              </span>.
-            </p>
-            <span className="mt-4 text-[11px] text-teal-700 font-semibold animate-pulse">
-              Redirecting to directory...
-            </span>
+            <h3 className="text-xl font-extrabold text-slate-800">Admission Successful!</h3>
+            
+            {/* CREDENTIALS BOX */}
+            {generatedCreds && (
+              <div className="mt-5 w-full bg-slate-50 p-4 rounded-xl border border-slate-200 text-left">
+                <p className="text-xs font-semibold text-slate-500 mb-3 border-b border-slate-200 pb-2">Student Portal Credentials</p>
+                <div className="flex justify-between mb-2">
+                  <span className="font-semibold text-slate-700 text-sm">Roll No:</span>
+                  <span className="font-mono font-bold text-teal-800 text-sm">{generatedCreds.rollNo}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-semibold text-slate-700 text-sm">Password:</span>
+                  <span className="font-mono font-bold text-teal-800 text-sm">{generatedCreds.password}</span>
+                </div>
+              </div>
+            )}
+
+            {/* ACTION BUTTONS */}
+            <div className="w-full mt-6 space-y-3">
+              <button
+                onClick={handleSendWhatsApp}
+                className="w-full py-3 bg-[#25D366] text-white text-sm font-bold rounded-xl hover:bg-[#20b958] transition flex justify-center items-center gap-2 shadow-sm"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                Send via WhatsApp
+              </button>
+              
+              <button
+                onClick={() => router.push("/admin/students")}
+                className="w-full py-3 bg-slate-800 text-white text-sm font-bold rounded-xl hover:bg-slate-900 transition shadow-sm"
+              >
+                Done & Go to Directory
+              </button>
+            </div>
+            
           </div>
         </div>
       )}

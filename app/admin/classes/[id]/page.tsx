@@ -1598,7 +1598,7 @@ const forceUpdateTimetableSlot = async (slotToUpdate: TimetableSlot) => {
             {isSubjectsLoading ? (
               <div className="flex items-center justify-center py-12 text-teal-800 gap-2">
                 <Loader2 className="animate-spin" size={18} />
-                <span className="text-xs font-bold">Loading subjects from database...</span>
+                <span className="text-xs font-bold">Loading subjects .</span>
               </div>
             ) : (
               <div className="overflow-x-auto">

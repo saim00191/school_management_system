@@ -146,7 +146,7 @@ export default function StudentLoginPage() {
       setModalStatus("success");
       setModalMessage("Login Successful! Redirecting...");
       setTimeout(() => {
-        router.push("/student/fees");
+        router.push("/student");
       }, 1200);
     } catch (err: unknown) {
       setErrorMessage((err as Error).message);
@@ -201,7 +201,7 @@ export default function StudentLoginPage() {
       setModalStatus("success");
       setModalMessage("2FA Activated & Logged In!");
       setTimeout(() => {
-        router.push("/student/fees");
+        router.push("/student");
       }, 1200);
     } catch (err: unknown) {
       setModalStatus("error");

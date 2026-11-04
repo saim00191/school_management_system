@@ -123,6 +123,9 @@ export default function AdminLoginPage() {
   // ==================================================================
   // STEP 3: Verify OTP (Setup or Standard)
   // ==================================================================
+  // ==================================================================
+  // STEP 3: Verify OTP (Setup or Standard)
+  // ==================================================================
   const handleVerify2FA = async (e: React.FormEvent) => {
     e.preventDefault();
     if (currentOtpString.length !== 6) return;
@@ -131,7 +134,8 @@ export default function AdminLoginPage() {
     setError("");
 
     try {
-      const response = await fetch("/api/admin/auth/admin-verify-2fa", {
+      // YEH ROUTE KA NAAM THEEK HONA ZAROORI HAI 
+      const response = await fetch("/api/admin/auth/verify-2fa", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 

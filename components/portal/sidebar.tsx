@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useContext, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useState, useRef, useEffect } from "react";
 import {
   Activity,
   Bell,
@@ -25,6 +25,8 @@ import {
   X,
   Search,
   AlertCircle,
+  LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { FaCcMastercard } from "react-icons/fa";
 
@@ -187,6 +189,83 @@ export function Sidebar() {
   );
 }
 
+// --- Admin Profile Dropdown Component ---
+function AdminProfileDropdown() {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/auth/logout", { method: "POST" });
+      router.push("/admin/login");
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+  };
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-3 border-l border-slate-200 pl-3 focus:outline-none group cursor-pointer"
+      >
+        <div className="grid h-9 w-9 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-700 transition-transform group-hover:scale-105">
+          AD
+        </div>
+        <div className="hidden sm:block text-left">
+          <p className="text-sm font-semibold text-slate-800 flex items-center gap-1">
+            Administrator
+            <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+          </p>
+          <p className="text-xs text-slate-400">System Panel</p>
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl animate-in fade-in zoom-in-95 duration-150 z-50">
+          <div className="px-3 py-2 border-b border-slate-100 sm:hidden">
+            <p className="text-xs font-bold text-slate-800">Administrator</p>
+            <p className="text-[10px] text-slate-400">System Panel</p>
+          </div>
+
+          <button
+            onClick={() => {
+              setIsOpen(false);
+              router.push("/admin/settings");
+            }}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+          >
+            <Settings size={15} className="text-slate-500" />
+            <span>Settings</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setIsOpen(false);
+              handleLogout();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition mt-0.5 cursor-pointer"
+          >
+            <LogOut size={15} className="text-rose-500" />
+            <span>Logout</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Topbar() {
   const { setMobileOpen } = useSidebar();
 
@@ -228,17 +307,8 @@ export function Topbar() {
           <Bell size={19} />
         </button>
 
-        <div className="flex items-center gap-2 sm:gap-3 border-l border-slate-200 pl-2 sm:pl-4">
-          <div className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full bg-violet-100 text-xs sm:text-sm font-bold text-violet-700">
-            AR
-          </div>
-          <div className="hidden md:block text-left">
-            <p className="text-sm font-semibold leading-none text-slate-800">
-              Ayesha Rahman
-            </p>
-            <p className="text-[11px] text-slate-400">Administrator</p>
-          </div>
-        </div>
+        {/* Integrated Administrator Profile Dropdown with Logout */}
+        <AdminProfileDropdown />
       </div>
     </header>
   );

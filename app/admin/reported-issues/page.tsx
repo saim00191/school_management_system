@@ -370,7 +370,7 @@ export default function AdminReportedIssuesPage() {
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
               <Loader2 className="w-8 h-8 animate-spin text-[#0f766e]" />
-              <p className="text-xs">Loading records from database...</p>
+              <p className="text-xs">Loading records</p>
             </div>
           ) : filteredIssues.length === 0 ? (
             <div className="py-20 text-center text-slate-400">

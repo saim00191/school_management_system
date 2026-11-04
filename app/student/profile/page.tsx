@@ -1,21 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   User,
   Shield,
   Mail,
   Phone,
   MapPin,
-  Calendar,
   Lock,
   CheckCircle2,
   AlertCircle,
   Save,
   BookOpen,
-  FileText,
   Eye,
   EyeOff,
+  X,
+  KeyRound,
+  ArrowRight
 } from "lucide-react";
 import { PageHeader, Card } from "@/components/student-portal/shell";
 import { supabase } from "@/lib/supabase";
@@ -25,7 +26,6 @@ export default function StudentProfilePage() {
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
 
   // Student Profile State
   const [profile, setProfile] = useState({
@@ -50,14 +50,36 @@ export default function StudentProfilePage() {
     fatherOccupation: "",
     fatherCnic: "",
     motherName: "",
-    // Editable contact & security fields
     primaryMobile: "",
     emergencyContact: "",
     email: "",
     presentAddress: "",
     permanentAddress: "",
-    password: "",
+    password: "", // Decrypted / Plain password from backend
   });
+
+  // --- PASSWORD CHANGE MODAL STATE ---
+  const [isPwdModalOpen, setIsPwdModalOpen] = useState(false);
+  const [pwdStep, setPwdStep] = useState<1 | 2 | 3 | 4>(1);
+  const [pwdCurrent, setPwdCurrent] = useState("");
+  const [pwdOtp, setPwdOtp] = useState<string[]>(["", "", "", "", "", ""]);
+  const [pwdNew, setPwdNew] = useState("");
+  const [pwdConfirm, setPwdConfirm] = useState("");
+  const [pwdLoading, setPwdLoading] = useState(false);
+  const [pwdError, setPwdError] = useState("");
+  const [showPwdFields, setShowPwdFields] = useState(false);
+  const [tempToken, setTempToken] = useState("");
+
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // --- VIEW PASSWORD MODAL STATE ---
+  const [isViewAuthModalOpen, setIsViewAuthModalOpen] = useState(false);
+  const [isCurrentPwdRevealed, setIsCurrentPwdRevealed] = useState(false);
+  const [viewOtp, setViewOtp] = useState<string[]>(["", "", "", "", "", ""]);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [viewError, setViewError] = useState("");
+
+  const viewInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const getLoggedInRollNo = () => {
     if (typeof window === "undefined") return null;
@@ -71,7 +93,7 @@ export default function StudentProfilePage() {
     }
   };
 
-  // 1. Fetch Logged-in Student Record & Credentials from Supabase
+  // 1. Fetch Logged-in Student Record
   const fetchStudentProfile = useCallback(async () => {
     try {
       setLoading(true);
@@ -83,7 +105,6 @@ export default function StudentProfilePage() {
         return;
       }
 
-      // Fetch Student Record
       const { data: std, error: stdErr } = await supabase
         .from("students")
         .select("*")
@@ -98,7 +119,7 @@ export default function StudentProfilePage() {
         return;
       }
 
-      // Fetch Credentials
+      // Backend should provide decrypted password or we use a fallback
       const { data: cred } = await supabase
         .from("student_credentials")
         .select("password")
@@ -145,7 +166,7 @@ export default function StudentProfilePage() {
     fetchStudentProfile();
   }, [fetchStudentProfile]);
 
-  // 2. Save Editable Info directly to Supabase
+  // 2. Save Editable Info (Contact & Address)
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -153,7 +174,6 @@ export default function StudentProfilePage() {
     setErrorMsg("");
 
     try {
-      // Update editable contact details in students table
       const { error: updateStdErr } = await supabase
         .from("students")
         .update({
@@ -169,19 +189,6 @@ export default function StudentProfilePage() {
 
       if (updateStdErr) throw updateStdErr;
 
-      // Update password in credentials table
-      if (profile.password) {
-        const { error: credErr } = await supabase
-          .from("student_credentials")
-          .update({
-            password: profile.password.trim(),
-            updated_at: new Date().toISOString(),
-          })
-          .eq("student_id", profile.id);
-
-        if (credErr) throw credErr;
-      }
-
       setSuccessMsg("Profile aur contact details kamyabi se update hogayin!");
       setTimeout(() => setSuccessMsg(""), 4000);
     } catch (err: unknown) {
@@ -191,20 +198,243 @@ export default function StudentProfilePage() {
     }
   };
 
+  // --- VIEW PASSWORD AUTHENTICATOR FLOW ---
+  const handleViewOtpChange = (index: number, val: string) => {
+    const cleaned = val.replace(/\D/g, "");
+    if (!cleaned) {
+      const nextOtp = [...viewOtp];
+      nextOtp[index] = "";
+      setViewOtp(nextOtp);
+      return;
+    }
+    const digit = cleaned.slice(-1);
+    const nextOtp = [...viewOtp];
+    nextOtp[index] = digit;
+    setViewOtp(nextOtp);
+    if (index < 5) viewInputRefs.current[index + 1]?.focus();
+  };
+
+  const handleViewOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !viewOtp[index] && index > 0) {
+      viewInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleViewOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pastedData) return;
+    const nextOtp = [...viewOtp];
+    for (let i = 0; i < 6; i++) {
+      nextOtp[i] = pastedData[i] || "";
+    }
+    setViewOtp(nextOtp);
+    const targetIndex = Math.min(pastedData.length, 5);
+    viewInputRefs.current[targetIndex]?.focus();
+  };
+
+  const handleVerifyViewOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = viewOtp.join("");
+    if (code.length !== 6) return;
+
+    setViewError("");
+    setViewLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: profile.rollNo, code, action: "view_password" }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Invalid authenticator code.");
+
+      setIsCurrentPwdRevealed(true);
+      setIsViewAuthModalOpen(false);
+      setViewOtp(["", "", "", "", "", ""]);
+    } catch (err: unknown) {
+      setViewError((err as Error).message);
+    } finally {
+      setViewLoading(false);
+    }
+  };
+
+  // --- PASSWORD CHANGE FLOW HANDLERS ---
+  const closePwdModal = () => {
+    setIsPwdModalOpen(false);
+    setTimeout(() => {
+      setPwdStep(1);
+      setPwdCurrent("");
+      setPwdOtp(["", "", "", "", "", ""]);
+      setPwdNew("");
+      setPwdConfirm("");
+      setPwdError("");
+    }, 300);
+  };
+
+  const handleOtpChange = (index: number, val: string) => {
+    const cleaned = val.replace(/\D/g, "");
+    if (!cleaned) {
+      const nextOtp = [...pwdOtp];
+      nextOtp[index] = "";
+      setPwdOtp(nextOtp);
+      return;
+    }
+    const digit = cleaned.slice(-1);
+    const nextOtp = [...pwdOtp];
+    nextOtp[index] = digit;
+    setPwdOtp(nextOtp);
+    if (index < 5) inputRefs.current[index + 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !pwdOtp[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pastedData) return;
+    const nextOtp = [...pwdOtp];
+    for (let i = 0; i < 6; i++) {
+      nextOtp[i] = pastedData[i] || "";
+    }
+    setPwdOtp(nextOtp);
+    const targetIndex = Math.min(pastedData.length, 5);
+    inputRefs.current[targetIndex]?.focus();
+  };
+
+  // Step 1: Verify Current Password
+  const handleVerifyCurrentPwd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdError("");
+    setPwdLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/student-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: profile.rollNo, password: pwdCurrent }),
+      });
+      const data = await res.json();
+      
+      if (!res.ok) throw new Error(data.error || "Incorrect existing password.");
+
+      if (data.requires2FA || data.tempToken) {
+        setTempToken(data.tempToken);
+        setPwdStep(2);
+        setTimeout(() => inputRefs.current[0]?.focus(), 150);
+      } else {
+        setPwdStep(3);
+      }
+    } catch (err: unknown) {
+      setPwdError((err as Error).message);
+    } finally {
+      setPwdLoading(false);
+    }
+  };
+
+  // Step 2: Verify OTP
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = pwdOtp.join("");
+    if (code.length !== 6) return;
+
+    setPwdError("");
+    setPwdLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tempToken, code }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Invalid authenticator code.");
+      
+      setPwdStep(3); // Success, proceed to New Password
+    } catch (err: unknown) {
+      setPwdError((err as Error).message);
+    } finally {
+      setPwdLoading(false);
+    }
+  };
+
+  // Step 3: Hash and Save New Password
+  const handleSaveNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdError("");
+
+    if (pwdNew !== pwdConfirm) {
+      setPwdError("New Password and Confirm Password do not match.");
+      return;
+    }
+    if (pwdNew.length < 6) {
+      setPwdError("Password must be at least 6 characters long.");
+      return;
+    }
+
+    setPwdLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/student-change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: profile.rollNo, newPassword: pwdNew }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update password in database.");
+
+      // UI state me new password set karden taakay reveal karne pe naya pass dikhay
+      setProfile({ ...profile, password: pwdNew });
+      setPwdStep(4); // Success screen
+    } catch (err: unknown) {
+      setPwdError((err as Error).message);
+    } finally {
+      setPwdLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-xs font-semibold text-slate-500">
         <span className="size-4 animate-spin rounded-full border-2 border-[#0f766e] border-t-transparent mr-2" />
-        Loading 
+        Loading
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      <style jsx global>{`
+        @keyframes strokeCheck {
+          0% { stroke-dashoffset: 50; transform: scale(0.7); opacity: 0; }
+          50% { stroke-dashoffset: 0; transform: scale(1.15); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes popCircle {
+          0% { transform: scale(0.3); opacity: 0; }
+          70% { transform: scale(1.1); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop {
+          animation: popCircle 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .anim-check {
+          stroke-dasharray: 50;
+          animation: strokeCheck 0.7s 0.25s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        }
+      `}</style>
+
       <PageHeader
         eyebrow="My Account"
-        title="Student Profile "
+        title="Student Profile"
         description="View your verified academic dossier and update your residential contacts."
       />
 
@@ -290,7 +520,7 @@ export default function StudentProfilePage() {
                   Enrolled Class & Section
                 </span>
                 <p className="font-semibold text-slate-900 mt-1">
-                  {profile.class} - {profile.section}
+                  {profile.class} {profile.section}
                 </p>
               </div>
 
@@ -462,26 +692,39 @@ export default function StudentProfilePage() {
               </div>
             </div>
 
+            {/* PASSWORD VIEW / CHANGE FIELD */}
             <div>
               <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Portal Password
+                Portal Password & Security
               </label>
-              <div className="relative">
-                <Lock size={14} className="absolute left-3 top-3 text-slate-400" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={profile.password}
-                  onChange={(e) => setProfile({ ...profile, password: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-xs text-slate-800 outline-none focus:border-[#0f766e] focus:ring-1 focus:ring-[#0f766e]"
-                  placeholder="Update your portal password"
-                />
+              <div className="flex h-10 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs">
+                <div className="flex items-center gap-2 text-slate-500">
+                  <Lock size={14} className="shrink-0" />
+                  <span className="font-mono text-lg leading-none tracking-widest mt-1">
+                    {isCurrentPwdRevealed ? profile.password : "••••••••"}
+                  </span>
+                  <button
+                    type="button"
+                    title={isCurrentPwdRevealed ? "Hide Password" : "View Password (Requires 2FA)"}
+                    onClick={() => {
+                      if (isCurrentPwdRevealed) {
+                        setIsCurrentPwdRevealed(false);
+                      } else {
+                        setIsViewAuthModalOpen(true);
+                        setTimeout(() => viewInputRefs.current[0]?.focus(), 150);
+                      }
+                    }}
+                    className="ml-1 text-slate-400 hover:text-[#0f766e] transition-colors"
+                  >
+                    {isCurrentPwdRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  onClick={() => setIsPwdModalOpen(true)}
+                  className="text-xs font-bold text-[#0f766e] hover:underline"
                 >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  Change Password
                 </button>
               </div>
             </div>
@@ -526,6 +769,232 @@ export default function StudentProfilePage() {
           </div>
         </Card>
       </form>
+
+      {/* --- VIEW PASSWORD 2FA MODAL --- */}
+      {isViewAuthModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl relative">
+            <button
+              onClick={() => {
+                setIsViewAuthModalOpen(false);
+                setViewOtp(["", "", "", "", "", ""]);
+                setViewError("");
+              }}
+              className="absolute right-4 top-4 text-slate-400 hover:text-slate-700 bg-slate-50 p-1 rounded-full"
+            >
+              <X size={18} />
+            </button>
+
+            {viewError && (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700 mt-2">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{viewError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyViewOtp}>
+              <div className="text-center mb-6 mt-4">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-[#0f766e] mb-3">
+                  <Shield size={24} />
+                </div>
+                <h3 className="text-lg font-bold text-slate-800">Security Check</h3>
+                <p className="text-xs text-slate-500 mt-1">Enter your 6-digit Authenticator code to view your password.</p>
+              </div>
+
+              <div className="flex justify-center gap-2 mb-6">
+                {viewOtp.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => { viewInputRefs.current[idx] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleViewOtpChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleViewOtpKeyDown(idx, e)}
+                    onPaste={handleViewOtpPaste}
+                    className="w-11 h-13 text-center text-2xl font-bold font-mono rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-[#0f766e] outline-none transition-all focus:scale-105"
+                  />
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={viewLoading || viewOtp.some((d) => d === "")}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0f766e] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115e59] active:scale-95 disabled:opacity-50 transition"
+              >
+                {viewLoading ? "Checking..." : "Verify & View"} <ArrowRight size={16} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- CHANGE PASSWORD MULTI-STEP MODAL --- */}
+      {isPwdModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl relative">
+            <button
+              onClick={closePwdModal}
+              className="absolute right-4 top-4 text-slate-400 hover:text-slate-700 bg-slate-50 p-1 rounded-full"
+            >
+              <X size={18} />
+            </button>
+
+            {/* ERROR ALERT */}
+            {pwdError && (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700 mt-2">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{pwdError}</span>
+              </div>
+            )}
+
+            {/* STEP 1: VERIFY EXISTING PASSWORD */}
+            {pwdStep === 1 && (
+              <form onSubmit={handleVerifyCurrentPwd}>
+                <div className="text-center mb-6 mt-4">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-[#0f766e] mb-3">
+                    <KeyRound size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-800">Verify Identity</h3>
+                  <p className="text-xs text-slate-500 mt-1">Enter your current portal password to proceed.</p>
+                </div>
+
+                <div className="relative mb-5">
+                  <Lock size={16} className="absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type={showPwdFields ? "text" : "password"}
+                    required
+                    value={pwdCurrent}
+                    onChange={(e) => setPwdCurrent(e.target.value)}
+                    placeholder="Current Password"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-9 pr-9 text-sm text-slate-800 outline-none focus:bg-white focus:border-[#0f766e] focus:ring-1 focus:ring-[#0f766e]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPwdFields(!showPwdFields)}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPwdFields ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={pwdLoading || !pwdCurrent}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0f766e] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115e59] active:scale-95 disabled:opacity-50 transition"
+                >
+                  {pwdLoading ? "Verifying..." : "Verify & Continue"} <ArrowRight size={16} />
+                </button>
+              </form>
+            )}
+
+            {/* STEP 2: VERIFY 2FA AUTHENTICATOR CODE */}
+            {pwdStep === 2 && (
+              <form onSubmit={handleVerifyOtp}>
+                <div className="text-center mb-6 mt-4">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-[#0f766e] mb-3">
+                    <Shield size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-800">Authenticator Code</h3>
+                  <p className="text-xs text-slate-500 mt-1">Enter the 6-digit code from your Authenticator app.</p>
+                </div>
+
+                <div className="flex justify-center gap-2 mb-6">
+                  {pwdOtp.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => { inputRefs.current[idx] = el; }}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleOtpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      onPaste={handleOtpPaste}
+                      className="w-11 h-13 text-center text-2xl font-bold font-mono rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-[#0f766e] outline-none transition-all focus:scale-105"
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={pwdLoading || pwdOtp.some((d) => d === "")}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0f766e] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115e59] active:scale-95 disabled:opacity-50 transition"
+                >
+                  {pwdLoading ? "Checking..." : "Verify Code"} <ArrowRight size={16} />
+                </button>
+              </form>
+            )}
+
+            {/* STEP 3: ENTER NEW PASSWORD */}
+            {pwdStep === 3 && (
+              <form onSubmit={handleSaveNewPassword}>
+                <div className="text-center mb-6 mt-2">
+                  <h3 className="text-lg font-bold text-slate-800">Set New Password</h3>
+                  <p className="text-[11px] text-slate-500 mt-1">Make sure it's at least 6 characters long.</p>
+                </div>
+
+                <div className="space-y-4 mb-6">
+                  <div className="relative">
+                    <Lock size={16} className="absolute left-3 top-3 text-slate-400" />
+                    <input
+                      type={showPwdFields ? "text" : "password"}
+                      required
+                      value={pwdNew}
+                      onChange={(e) => setPwdNew(e.target.value)}
+                      placeholder="New Password"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-9 pr-9 text-sm text-slate-800 outline-none focus:bg-white focus:border-[#0f766e] focus:ring-1 focus:ring-[#0f766e]"
+                    />
+                  </div>
+                  <div className="relative">
+                    <CheckCircle2 size={16} className="absolute left-3 top-3 text-slate-400" />
+                    <input
+                      type={showPwdFields ? "text" : "password"}
+                      required
+                      value={pwdConfirm}
+                      onChange={(e) => setPwdConfirm(e.target.value)}
+                      placeholder="Confirm New Password"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-9 pr-9 text-sm text-slate-800 outline-none focus:bg-white focus:border-[#0f766e] focus:ring-1 focus:ring-[#0f766e]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={pwdLoading || !pwdNew || !pwdConfirm}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 disabled:opacity-50 transition"
+                >
+                  {pwdLoading ? "Saving..." : "Update Password"} <Save size={16} />
+                </button>
+              </form>
+            )}
+
+            {/* STEP 4: SUCCESS ANIMATION */}
+            {pwdStep === 4 && (
+              <div className="anim-pop flex flex-col items-center justify-center py-6 text-center">
+                <div className="relative w-20 h-20 mb-4">
+                  <svg className="w-full h-full" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="50" r="45" className="stroke-emerald-100" strokeWidth="8" />
+                    <circle cx="50" cy="50" r="45" className="stroke-emerald-600" strokeWidth="8" strokeLinecap="round" />
+                    <path d="M 30 52 L 44 66 L 70 38" fill="transparent" stroke="#059669" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" className="anim-check" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-extrabold text-slate-800">Success!</h3>
+                <p className="text-xs font-medium text-slate-500 mt-1 mb-5">
+                  Your portal password has been changed securely.
+                </p>
+                <button
+                  onClick={closePwdModal}
+                  className="w-full rounded-xl bg-slate-800 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-900 active:scale-95 transition"
+                >
+                  Done
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
