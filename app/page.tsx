@@ -2,10 +2,12 @@ import Link from "next/link";
 import { GraduationCap, Users, ShieldCheck, ArrowRight, School } from "lucide-react";
 import InstallAppButton from "@/components/InstallAppButton";
 
+
+
 export default function PortalGateway() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-50 p-6">
-      {/* Background Decorative Blobs */}
+      
       <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-100/50 blur-3xl w-[800px] h-[600px] opacity-60 pointer-events-none" />
       
       {/* Header Section */}
