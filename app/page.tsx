@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GraduationCap, Users, ShieldCheck, ArrowRight, School } from "lucide-react";
+import InstallAppButton from "@/components/InstallAppButton";
 
 export default function PortalGateway() {
   return (
@@ -80,6 +81,11 @@ export default function PortalGateway() {
           </div>
         </Link>
 
+      </div>
+
+      {/* PWA Install Button */}
+      <div className="relative z-10">
+        <InstallAppButton />
       </div>
 
     </div>

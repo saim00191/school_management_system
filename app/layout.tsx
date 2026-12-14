@@ -3,10 +3,11 @@ import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Learning Grove | Admin Portal",
+  title: "The Learning Grove - School Management System",
   description:
     "A modern school management workspace for The Learning Grove.",
   generator: "v0.app",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       {
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "light",
-  themeColor: "#ffffff",
+  themeColor: "#0f766e",
 };
 
 export default function RootLayout({
@@ -38,6 +39,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="manifest" href="/manifest.webmanifest" />
+      </head>
       <body className="antialiased">
         {children}
         <Analytics />
